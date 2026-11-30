@@ -150,3 +150,9 @@
 - 配信手順（未実行）：再fetchで競合なし確認→統合ブランチだけpush→検証プロジェクトのPreviewを確認（管理者メールはProductionのみのためPreviewでの管理者ログインは現設定では不可）→PRでmainへ取り込み→検証用ProductionのReady・Git SHA・ドメインを照合→管理者／公開画面とCSVを最終確認。Preview環境不足時は設定変更や手動配信へ自動移行せず承認を得る。配信対象は検証用shinseikai-hub-previewであり本番用shinseikai-hubではない。旧Deploymentへ戻す場合も別途承認、DB巻戻しなし。
 - 配信後の一本化（未実行）：配信確認後に開発先を統合系統へ一本化し、元main・既存成果・AGENTS／STATUS差分・環境設定のバックアップと採否を確認。元ツリーをアーカイブして当面保持し、日常作業は統合先のみとする。node_modulesを統合先へ独立インストールするまで元ツリーを削除しない。元の設定を検証先照合して安全に移し、localhostの起動先・ポートを一本化。恒久パスへの移動・worktree削除・main置換は別途承認。既存保留機能は引き続き非統合。
 - 環境ファイル・秘密情報・SQL・DB・クラウド設定変更なし。push・デプロイ・worktree削除なし。git diff --check、文書リンク、差分ファイル一覧と秘密キー形式検査を確認。
+
+### 2026-11-30 統合ブランチpush・Preview確認
+
+- 承認によりfetch後ahead 3／behind 0を確認し、integrate/csv-admin-uiだけpush。配信SHAは7c8ed75671904791bb4d59e1350d6956780f2602。Preview Deployment dpl_3XwfcgymaPrkyCAUcAFL5WWvQt46はREADY。
+- [Draft PR #1](https://github.com/gao-dao/shinseikai-hub-preview/pull/1)をmain向けに作成、未merge。Previewの管理者メール不足は既知のため設定変更なし。Productionは9a3bfecのまま。DB・SQL・クラウド設定変更・元worktree削除なし。
+- この実行結果追記は未コミット・未push。次はPreviewの許可範囲で表示確認し、別途承認後にmain取り込み／検証用Production反映を行う。
