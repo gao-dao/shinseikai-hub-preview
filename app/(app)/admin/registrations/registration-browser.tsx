@@ -70,7 +70,21 @@ export default function RegistrationBrowser({ initialGroupId = null, initialScop
     } | null>(null);
     const [draft, setDraft] = useState(''), [q, setQ] = useState(''), [state, setState] = useState('all'), [cursors, setCursors] = useState(['']), [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0), [groupRevision, setGroupRevision] = useState(0), [editing, setEditing] = useState<Parent | null>(null), [adding, setAdding] = useState<Parent | null>(null), [message, setMessage] = useState('');
-    const busy = editing !== null || adding !== null;
+    const [exporting, setExporting] = useState(false), [exportError, setExportError] = useState('');
+    async function exportCsv() {
+        if (!group || exporting) return;
+        const id = group.id;
+        setExporting(true); setExportError('');
+        try {
+            const response = await fetch(`/api/admin/registrations/export?group=${id}`, { cache: 'no-store' });
+            if (!response.ok) throw new Error(response.status === 401 ? 'ログインし直してください。' : response.status === 403 ? '管理者権限がありません。' : 'CSVを完全に取得できませんでした。再取得してください。');
+            const url = URL.createObjectURL(await response.blob());
+            const a = document.createElement('a'); a.href = url; a.download = `registrations-group-${id}.csv`; a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (error) { setExportError(error instanceof Error ? error.message : 'CSVの取得に失敗しました。'); }
+        finally { setExporting(false); }
+    }
+    const busy = exporting || editing !== null || adding !== null;
     const groups = useRead<GroupResult>(endpoint('groups', { scope, page: groupPage }), groupRevision);
     const classes = useRead<ClassResult>(group ? endpoint('classes', { group: group.id, page: classPage }) : null, revision);
     const applicants = useRead<ItemResult>(group && schedule ? endpoint('items', { group: group.id, schedule: schedule.id, q, state, cursor: cursors[page] ?? '' }) : null, revision);
@@ -85,9 +99,9 @@ export default function RegistrationBrowser({ initialGroupId = null, initialScop
    <option value="upcoming">開催予定</option><option value="all">すべて・履歴を含む</option><option value="ended">終了済み</option><option value="cancelled">中止</option><option value="hidden">一覧から削除済み</option><option value="review">日付要確認</option>
   </select><button data-admin-action="secondary" disabled={busy || groups.loading || classes.loading || applicants.loading} onClick={() => { setGroupRevision(n => n + 1); refresh(); }}>再取得</button></div>
   <Notice loading={groups.loading} error={groups.error}/>
-  {groups.data && <><h2>開催回</h2><div className={styles.choices}>{groups.data.items.map(item => <button data-admin-action="secondary" key={item.id} aria-pressed={group?.id === item.id} disabled={busy} onClick={() => { navigateGroup(item.id); setGroup({ id: item.id, title: item.title }); setClassPage(1); setSchedule(null); resetRows(); setMessage(''); }}><strong>{item.title}</strong><span>{item.start_date ?? '日付不明'} ～ {item.end_date ?? '日付不明'} · ID {item.id}</span><span>{indexLabels(item).join('・')}</span></button>)}</div>
+  {groups.data && <><h2>開催回</h2><div className={styles.choices}>{groups.data.items.map(item => <button data-admin-action="secondary" key={item.id} aria-pressed={group?.id === item.id} disabled={busy} onClick={() => { setExportError(''); navigateGroup(item.id); setGroup({ id: item.id, title: item.title }); setClassPage(1); setSchedule(null); resetRows(); setMessage(''); }}><strong>{item.title}</strong><span>{item.start_date ?? '日付不明'} ～ {item.end_date ?? '日付不明'} · ID {item.id}</span><span>{indexLabels(item).join('・')}</span></button>)}</div>
    {!groups.data.items.length && <p>該当する開催回はありません。</p>}<Pages page={groupPage} total={groups.data.total} size={groups.data.pageSize} disabled={busy || groups.loading} onPage={n => { setGroupPage(n); setSchedule(null); resetRows(); }} label="開催回のページ切替"/></>}
-  {group && <section aria-labelledby="classes-title"><h2 id="classes-title">{classes.data?.group.title ?? group.title}（開催回ID {group.id}）</h2><Notice loading={classes.loading} error={classes.error ? `指定された開催回を確認できません。一覧から選択するか再取得してください。${classes.error}` : ""}/>
+  {group && <section aria-labelledby="classes-title"><h2 id="classes-title">{classes.data?.group.title ?? group.title}（開催回ID {group.id}）</h2><button data-admin-action="primary" disabled={busy} onClick={exportCsv}>CSV書き出し</button><p>選択開催回の全クラス・有効／取消済みを出力します。個人情報を含むため、保管・共有・削除にご注意ください。連絡先には自動変換防止用のアポストロフィが付く場合があります。</p>{exporting && <p role="status">CSVを作成中...</p>}{exportError && <p role="alert">{exportError}</p>}<Notice loading={classes.loading} error={classes.error ? `指定された開催回を確認できません。一覧から選択するか再取得してください。${classes.error}` : ""}/>
    {classes.data && <><div className={styles.choices}>{classes.data.items.map(item => <button data-admin-action="secondary" key={item.id} aria-pressed={schedule?.id === item.id} disabled={busy} onClick={() => { setSchedule(item); setQ(''); setDraft(''); setState('all'); resetRows(); setMessage(''); }}><strong>{item.title}</strong><span>{item.date} {item.start_time ?? ''} · クラスID {item.id}</span><span>有効 {item.active_items[0].count}件 ／ 取消済み {item.cancelled_items[0].count}件</span></button>)}</div>{!classes.data.items.length && <p>クラスはありません。</p>}<Pages page={classPage} total={classes.data.total} size={classes.data.pageSize} disabled={busy || classes.loading} onPage={n => { setClassPage(n); setSchedule(null); resetRows(); }} label="クラスのページ切替"/></>}
   </section>}
   {group && schedule && <section aria-labelledby="class-applicants-title"><h2 id="class-applicants-title">{schedule.title} の申込者（クラスID {schedule.id}）</h2>
