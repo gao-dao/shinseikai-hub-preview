@@ -187,6 +187,7 @@ const candidate = availability.registrationClassAvailability(row())
 function form({ status = 201, success = true, throws = false, confirmed = true } = {}) {
   const harness = hooks(), calls = []
   const exports = compile('app/(app)/admin/registrations/proxy-registration-form.tsx', {
+    './registrations.module.css': { default: { controls: 'controls', proxyActions: 'proxyActions' } },
     react: harness.react, 'react/jsx-runtime': jsxRuntime, '@/lib/registrations/proxy-registration': validation, '../new-schedule-fields': { loadAllEventGroups() {} },
   }, {
     fetch: async (url, options) => { calls.push(['post', url, options]); if (throws) throw new Error('sensitive detail'); return { ok: status < 400, status, json: async () => ({ success }) } },

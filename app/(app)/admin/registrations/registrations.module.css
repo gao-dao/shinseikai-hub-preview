@@ -23,3 +23,6 @@
  .table tr { border:1px solid #ddd; margin:12px 0; border-radius:8px; }
  .table td::before { content:attr(data-label); display:block; font-size:12px; color:#665d60; margin-bottom:4px; }
 }
+
+.proxyActions { margin-top:16px; }
+@media(max-width:640px) { .proxyActions > button { flex:1 1 100%; width:100%; } }
