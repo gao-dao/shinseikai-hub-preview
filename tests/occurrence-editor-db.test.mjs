@@ -42,6 +42,98 @@ test('atomic occurrence editor in isolated local PostgreSQL', { skip: process.en
   const payload = () => ({ group_id:null, group:{title:'Synthetic occurrence',description:null,city:'Synthetic city',start_date:'2030-01-01',end_date:'2030-01-02'},classes:[{id:null,title:'A',date:'2030-01-01',start_time:'12:00',location:'Synthetic venue',type:'一般参加',capacity:10,registration_enabled:false},{id:null,title:'B',date:'2030-01-02',start_time:'14:00',location:'Synthetic venue',type:'稽古会',capacity:10,registration_enabled:false}],expected:null })
   const edit = async id => { const expected=await read(id);return {group_id:id,group:Object.fromEntries(Object.entries(expected.group).filter(([k])=>k!=='registration_open')),classes:expected.classes.map(row=>Object.fromEntries(Object.entries(row).filter(([k])=>k!=='end_time'))),expected} }
   const counts = () => sql('select json_build_array((select count(*) from public.event_groups),(select count(*) from public.schedules),(select count(*) from occurrence_private.save_requests));')
+  // Exercise historical replacement BEFORE installing notes; all remaining cases use the final RPC.
+  await t.test('replacing RPC preserves properties; replay of an older stopped creation does not reopen it',async()=>{
+    const properties=()=>sql("select json_build_array(pg_get_userbyid(proowner),prosecdef,proconfig,proacl) from pg_proc where oid='public.admin_save_occurrence(uuid,jsonb)'::regprocedure;")
+    const before=await properties()
+    try {
+      await sql(await readFile('supabase/migrations/20261025_add_occurrence_end_time_editing.sql','utf8'))
+      const p=payload(),key=randomUUID(),r=await save(p,key);assert.equal((await read(r.group_id)).group.registration_open,false)
+      await sql(await readFile('supabase/migrations/20261027_open_new_occurrence_registration.sql','utf8'));assert.equal(await properties(),before)
+      const oldCount=await counts();assert.deepEqual(await save(p,key),r);assert.equal(await counts(),oldCount);assert.equal((await read(r.group_id)).group.registration_open,false)
+    } finally { await sql(await readFile('supabase/migrations/20261027_open_new_occurrence_registration.sql','utf8')) }
+  })
+  const properties = () => sql("select json_build_array(pg_get_userbyid(proowner),prosecdef,proconfig,proacl) from pg_proc where oid='public.admin_save_occurrence(uuid,jsonb)'::regprocedure;")
+  const oldGetter = () => sql("select json_build_array(pg_get_functiondef(oid),pg_get_userbyid(proowner),proacl) from pg_proc where oid='public.admin_get_occurrence_editor(bigint)'::regprocedure;")
+  const previousProperties = await properties(), previousGetter = await oldGetter()
+  const legacyInput = payload(), legacyKey = randomUUID(), legacyResult = await save(legacyInput, legacyKey)
+  await sql(await readFile('supabase/migrations/20261106_add_occurrence_participation_notes.sql','utf8'))
+  const readNotes = async id => JSON.parse(await sql(asAdmin(`select public.admin_get_occurrence_editor(${id},true);`)))
+  const editNotes = async id => { const value=await edit(id);value.expected=await readNotes(id);value.group.participation_notes=value.expected.group.participation_notes;return value }
+  const withNotes = notes => { const value=payload();value.group.participation_notes=notes;return value }
+
+  await t.test('notes migration preserves RPC properties, legacy getter and pre-migration replay',async()=>{
+    assert.equal(await properties(),previousProperties);assert.equal(await oldGetter(),previousGetter)
+    const input=await editNotes(legacyResult.group_id);input.group.participation_notes='Later notes';await save(input)
+    const before=await counts(), snapshot=await readNotes(legacyResult.group_id)
+    assert.deepEqual(await save(legacyInput,legacyKey),legacyResult);assert.equal(await counts(),before)
+    assert.deepEqual(await readNotes(legacyResult.group_id),snapshot)
+    assert.equal(await sql("select has_function_privilege('authenticated','public.admin_get_occurrence_editor(bigint,boolean)','execute') and not has_function_privilege('anon','public.admin_get_occurrence_editor(bigint,boolean)','execute') and not has_function_privilege('service_role','public.admin_get_occurrence_editor(bigint,boolean)','execute');"),'t')
+  })
+  await t.test('notes round trip, null, bounds and explicit getter shapes',async()=>{
+    const text=" 日本語の案内\n持ち物：道具 ' "+'😀', result=await save(withNotes(text))
+    assert.equal((await readNotes(result.group_id)).group.participation_notes,text)
+    const old=await read(result.group_id), extended=await readNotes(result.group_id)
+    assert.equal(Object.hasOwn(old.group,'participation_notes'),false)
+    assert.deepEqual(JSON.parse(await sql(asAdmin(`select public.admin_get_occurrence_editor(${result.group_id},false);`))),old)
+    delete extended.group.participation_notes;assert.deepEqual(extended,old)
+    for(const notes of ['😀'.repeat(3000),null]) { const input=await editNotes(result.group_id);input.group.participation_notes=notes;await save(input);assert.equal((await readNotes(result.group_id)).group.participation_notes,notes) }
+    for(const notes of ['あ'.repeat(3001),123,{}]) { const before=await counts();await assert.rejects(save(withNotes(notes)),/invalid group fields/);assert.equal(await counts(),before) }
+  })
+  await t.test('legacy edit retains notes; new notes require an extended snapshot',async()=>{
+    const result=await save(withNotes('Keep notes')), input=await edit(result.group_id)
+    input.group.title='Legacy edit';await save(input);assert.equal((await readNotes(result.group_id)).group.participation_notes,'Keep notes')
+    const invalid=await edit(result.group_id);invalid.group.participation_notes='Must not save'
+    const before=await readNotes(result.group_id), beforeCounts=await counts()
+    await assert.rejects(save(invalid),/participation notes snapshot required/)
+    assert.deepEqual(await readNotes(result.group_id),before);assert.equal(await counts(),beforeCounts)
+  })
+  await t.test('notes same-key parallel creation and replay never duplicate or overwrite later edits',async()=>{
+    const input=withNotes('Initial'),key=randomUUID(),before=JSON.parse(await counts())
+    const results=await Promise.all([save(input,key),save(input,key)]);assert.deepEqual(results[0],results[1])
+    const after=JSON.parse(await counts());assert.deepEqual(after,before.map((n,i)=>n+[1,2,1][i]))
+    const editInput=await editNotes(results[0].group_id);editInput.group.participation_notes='Later';await save(editInput)
+    const snapshot=await readNotes(results[0].group_id), stable=await counts()
+    assert.deepEqual(await save(input,key),results[0]);assert.deepEqual(await readNotes(results[0].group_id),snapshot)
+    const changed=structuredClone(input);changed.group.participation_notes='Different'
+    await assert.rejects(save(changed,key),/save key conflicts/);assert.equal(await counts(),stable)
+  })
+  for(const legacy of [false,true]) await t.test(`notes change under parent lock: ${legacy?'legacy edit retains new notes':'stale extended snapshot conflicts'}`,async()=>{
+    const result=await save(withNotes('Before')), writerInput=await editNotes(result.group_id)
+    writerInput.group.participation_notes='Concurrent notes'
+    const waitingInput=legacy?await edit(result.group_id):await editNotes(result.group_id)
+    waitingInput.group.title='Waiting edit'
+    const beforeCounts=JSON.parse(await counts())
+    let locked;const signal=new Promise(resolve=>locked=resolve)
+    const writer=sql(`begin;${asAdmin(`select id from public.event_groups where id=${result.group_id} for update;`)}select 'LOCKED';select pg_sleep(0.5);${statement(writerInput,randomUUID())}commit;`,out=>{if(out.includes('LOCKED'))locked()})
+    await signal
+    try {
+      if(legacy) await save(waitingInput)
+      else await assert.rejects(save(waitingInput),/occurrence changed/)
+    } finally { await writer }
+    const after=await readNotes(result.group_id), afterCounts=JSON.parse(await counts())
+    assert.deepEqual(afterCounts,[beforeCounts[0],beforeCounts[1],beforeCounts[2]+(legacy?2:1)])
+    assert.equal(after.group.participation_notes,'Concurrent notes');assert.equal(after.group.title,legacy?'Waiting edit':'Synthetic occurrence')
+  })
+  await t.test('late class failure rolls back notes, classes and request; identical key can retry',async()=>{
+    const result=await save(withNotes('Original')),input=await editNotes(result.group_id),key=randomUUID()
+    input.group.participation_notes='Must roll back';input.classes[0].title='Must roll back'
+    input.classes.push({...payload().classes[0],title:'Synthetic notes failure'})
+    const before=await readNotes(result.group_id),beforeCounts=await counts()
+    await sql("create function public.synthetic_notes_failure() returns trigger language plpgsql as $$begin if new.title='Synthetic notes failure' then raise exception 'synthetic notes failure'; end if; return new; end$$; create trigger synthetic_notes_failure before insert on public.schedules for each row execute function public.synthetic_notes_failure();")
+    try { await assert.rejects(save(input,key),/synthetic notes failure/);assert.deepEqual(await readNotes(result.group_id),before);assert.equal(await counts(),beforeCounts) }
+    finally { await sql('drop trigger synthetic_notes_failure on public.schedules; drop function public.synthetic_notes_failure();') }
+    await save(input,key);assert.equal((await readNotes(result.group_id)).group.participation_notes,'Must roll back')
+  })
+  await t.test('authenticated non-admin and unprivileged roles cannot use notes RPCs',async()=>{
+    const member='00000000-0000-4000-8000-000000000003'
+    await sql(`insert into auth.users values ('${member}');insert into public.profiles values ('${member}','member');`)
+    for(const role of ['anon','service_role','authenticated']) {
+      const prefix=`set role ${role};set request.jwt.claim.sub='${member}';`
+      await assert.rejects(sql(`${prefix}select public.admin_get_occurrence_editor(${legacyResult.group_id},true);`),/permission denied|administrator access/)
+      const before=await counts();await assert.rejects(sql(prefix+statement(withNotes('Forbidden'),randomUUID())),/permission denied|administrator access/);assert.equal(await counts(),before)
+    }
+  })
   await t.test('standard single/multiple creation starts group and class reception; explicit OFF is respected',async()=>{
     for(const count of [1,2]) {
       const p=payload();p.classes=p.classes.slice(0,count).map(row=>({...row,registration_enabled:true}));const r=await save(p),after=await read(r.group_id)
@@ -60,16 +152,6 @@ test('atomic occurrence editor in isolated local PostgreSQL', { skip: process.en
       await save(input);assert.equal(await sql(`select json_build_array(registration_open,is_cancelled,is_hidden,state_version) from public.event_groups where id=${r.group_id};`),before)
       const after=await read(r.group_id);assert.ok(after.classes.filter(row=>r.class_ids.includes(row.id)).every(row=>!row.registration_enabled));assert.equal(after.classes.find(row=>!r.class_ids.includes(row.id)).registration_enabled,true)
     }
-  })
-  await t.test('replacing RPC preserves properties; replay of an older stopped creation does not reopen it',async()=>{
-    const properties=()=>sql("select json_build_array(pg_get_userbyid(proowner),prosecdef,proconfig,proacl) from pg_proc where oid='public.admin_save_occurrence(uuid,jsonb)'::regprocedure;")
-    const before=await properties()
-    try {
-      await sql(await readFile('supabase/migrations/20261025_add_occurrence_end_time_editing.sql','utf8'))
-      const p=payload(),key=randomUUID(),r=await save(p,key);assert.equal((await read(r.group_id)).group.registration_open,false)
-      await sql(await readFile('supabase/migrations/20261027_open_new_occurrence_registration.sql','utf8'));assert.equal(await properties(),before)
-      const oldCount=await counts();assert.deepEqual(await save(p,key),r);assert.equal(await counts(),oldCount);assert.equal((await read(r.group_id)).group.registration_open,false)
-    } finally { await sql(await readFile('supabase/migrations/20261027_open_new_occurrence_registration.sql','utf8')) }
   })
   await t.test('explicit end times create, preserve raw seconds, change and clear without altering reception', async()=>{
     const p=payload();p.classes[0].end_time='13:40';const result=await save(p)
@@ -151,6 +233,47 @@ test('atomic occurrence editor in isolated local PostgreSQL', { skip: process.en
     const r=await save(payload()),input=await edit(r.group_id);let locked;const signal=new Promise(resolve=>locked=resolve)
     const writer=sql(`begin;select id from public.schedules where id=${r.class_ids[0]} for update;select 'LOCKED';select pg_sleep(0.5);update public.schedules set title='Concurrent' where id=${r.class_ids[0]};commit;`,out=>{if(out.includes('LOCKED'))locked()})
     await signal;await assert.rejects(save(input),/occurrence changed/);await writer;assert.equal((await read(r.group_id)).classes[0].title,'Concurrent')
+  })
+  await t.test('limited ACL revoke preserves other grants, definitions and representative application operations',async()=>{
+    // Reuse this throwaway database only; these SQL files are never sent to a linked project.
+    for(const name of ['20261019_add_registration_idempotency.sql','20261102_add_registration_created_new.sql']) await sql(await readFile(`supabase/migrations/${name}`,'utf8'))
+    const four='public.profiles, public.event_groups, public.schedules, public.videos'
+    const six=four+', public.registrations, public.registration_items'
+    // Reproduce the 42 direct grants observed in the cloud; no default privilege changes.
+    await sql(`grant truncate,references,trigger on table ${four} to anon,authenticated;grant truncate,references,trigger on table ${six} to service_role;`)
+    const extra=()=>sql(`select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join unnest(array['anon','authenticated','service_role']) r cross join unnest(array['TRUNCATE','REFERENCES','TRIGGER']) privilege where n.nspname='public' and c.relname in ('profiles','event_groups','schedules','videos','registrations','registration_items') and has_table_privilege(r,c.oid,privilege);`)
+    const snapshot=()=>sql(`select jsonb_build_object(
+      'tables',(select jsonb_agg(jsonb_build_array(c.oid,c.relname,c.relowner,c.relrowsecurity,c.relforcerowsecurity) order by c.oid) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','occurrence_private','registration_private') and c.relkind in ('r','S')),
+      'grants',(select jsonb_agg(jsonb_build_array(c.oid,a.grantee,a.grantor,a.privilege_type,a.is_grantable) order by c.oid,a.grantee,a.grantor,a.privilege_type) from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(c.relacl) a where n.nspname in ('public','occurrence_private','registration_private') and not(n.nspname='public' and c.relname in ('profiles','event_groups','schedules','videos','registrations','registration_items') and a.grantee in(select oid from pg_roles where rolname in ('anon','authenticated','service_role')) and a.privilege_type in ('TRUNCATE','REFERENCES','TRIGGER'))),
+      'functions',(select jsonb_agg(jsonb_build_array(p.oid,pg_get_functiondef(p.oid),p.proowner,p.proacl,p.proconfig) order by p.oid) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','occurrence_private','registration_private') and p.prokind='f'),
+      'policies',(select jsonb_agg(to_jsonb(p) order by p.oid) from pg_policy p),
+      'constraints',(select jsonb_agg(jsonb_build_array(c.oid,pg_get_constraintdef(c.oid),c.convalidated) order by c.oid) from pg_constraint c join pg_namespace n on n.oid=c.connamespace where n.nspname in ('public','occurrence_private','registration_private')),
+      'triggers',(select jsonb_agg(jsonb_build_array(t.oid,pg_get_triggerdef(t.oid),t.tgenabled) order by t.oid) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','occurrence_private','registration_private')),
+      'default_acl',(select jsonb_agg(to_jsonb(d) order by d.oid) from pg_default_acl d),
+      'schemas',(select jsonb_agg(jsonb_build_array(oid,nspowner,nspacl) order by oid) from pg_namespace where nspname in ('public','occurrence_private','registration_private')));`)
+    const exercise=async()=>{
+      const input=withNotes('ACL synthetic notes');input.classes=input.classes.map(c=>({...c,registration_enabled:true}))
+      const result=await save(input), key=randomUUID()
+      const call=`select public.submit_registration_idempotent('${key}',${result.group_id},'Synthetic ACL','synthetic.invalid',null,array[${result.class_ids[0]}]::bigint[]);`
+      const registered=JSON.parse(await sql('set role service_role;'+call));assert.equal(registered.success,true);assert.equal(registered.created_new,true)
+      const replay=JSON.parse(await sql('set role service_role;'+call));assert.equal(replay.success,true);assert.equal(replay.created_new,false)
+      await sql(asAdmin(`select public.admin_create_registration(${result.group_id},'Synthetic proxy','synthetic.invalid',null,array[${result.class_ids[1]}]::bigint[]);`))
+      const item=await sql(`select id from public.registration_items where event_group_id=${result.group_id} and schedule_id=${result.class_ids[0]};`)
+      await sql(asAdmin(`select public.admin_cancel_registration_item(${item});`));assert.equal(await sql(`select status from public.registration_items where id=${item};`),'cancelled')
+      const editing=await editNotes(result.group_id);editing.group.participation_notes='ACL edited notes';await save(editing)
+      assert.equal((await readNotes(result.group_id)).group.participation_notes,'ACL edited notes')
+      assert.equal(await sql(`set role anon;select count(*) from public.event_groups where id=${result.group_id};`),'1')
+      assert.equal(await sql(`set role anon;select count(*) from public.schedules where event_group_id=${result.group_id};`),'2')
+      assert.equal(await sql(asAdmin(`select count(*) from public.profiles where id='${admin}';`)),'1')
+      const video=await sql(asAdmin("insert into public.videos(title,url) values ('Synthetic ACL','https://example.invalid/acl') returning id;"))
+      await sql(asAdmin(`update public.videos set title='Synthetic updated' where id=${video};delete from public.videos where id=${video};`))
+    }
+    assert.equal(await extra(),'42');await exercise()
+    const before=await snapshot()
+    await sql(`begin;set local lock_timeout='5s';set local statement_timeout='30s';revoke truncate,references,trigger on table ${four} from anon,authenticated restrict;revoke truncate,references,trigger on table ${six} from service_role restrict;commit;`)
+    assert.equal(await extra(),'0');assert.equal(await snapshot(),before)
+    await exercise()
+    assert.equal(await extra(),'0');assert.equal(await snapshot(),before)
   })
   t.diagnostic('Only this isolated container was used; t.after stops it and --rm removes it.')
 })
