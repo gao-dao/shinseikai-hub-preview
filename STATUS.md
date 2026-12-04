@@ -1,5 +1,32 @@
 # 心勢会HUB preview 開発状態
 
+## 現在状態（最終照合：2026-12-04）
+
+- 正式開発先は `shinseikai-hub-preview-integration`、ブランチ `develop/local`、HEAD／アプリ開発基準は `1685bebfd00fc17e21f4af00dea32c68b166943c`。配信コミット1685bebとの一致は2026-12-01の確認記録に基づき、今回はクラウドを再照会していない。未コミットのAGENTS・本書・開催回編集DB試験／検証記録・README、未追跡の限定REVOKE追加マイグレーションは配信版と区別する。
+- 開発・検証の予定範囲は完了。型・全体Lint・ビルド成功、Node20／24のDB無効全自動テストは各1450件中1447成功・失敗0・既存skip3。独立レビューで確定アプリ不具合0件。参加案内RPCの検証不足は解消済み、後続ACL試験を含む開催回編集の隔離DB試験は36成功・失敗／skip0。詳細は[検証記録](tests/occurrence-editor.md)と本書末尾の2026-12-01履歴。今回はいずれも再実行していない。
+- CSV・代理申込UI、削除後ブラウザ5項目、バックアップ・隔離復元・削除、Vercel配信／Firewall、主要RPC・RLS・参加案内SQL、Data API確認、クラウド限定REVOKEと事後照合は既存の成功記録を再利用。限定REVOKEは適用済みで、[追跡SQL](supabase/migrations/20261201_revoke_unused_table_privileges.sql)は保存済み・未コミット、再適用しない。アプリ変更や追加配信を伴う整理ではない。
+- 確定した運用方針：バックアップは**原則週1回＋重要操作前**、**保持期間90日**。管理・復元・問い合わせ担当は**ユーザー本人**。利用者への案内は**講習会の案内に合わせて実施**する。既存の安全条件を維持する具体的な参照先は[バックアップ・復元の運用](README.md#バックアップと復元の運用)。自動取得・自動廃棄は導入しない。
+- **正式運用開始日は未決定（別途決定）**。検証完了・文書整理を開始の承認や利用者への案内実施済みとみなさない。次は最終差分の確認とコミット判断、その後ユーザーが開始日を決定し、講習会案内に合わせて周知する。
+- PostgREST新旧getterの直接追加照合、残り2件の隔離DB試験、Firewall実429試験は未実施の範囲を残して保留可能。全DB試験実行済みとはしない。既存の実DB・ブラウザ成功証跡と後続限定変更から、今回これらを再実行する必要はない。新たな関連変更や不整合が出た場合に再判断する。
+- 元worktree `shinseikai-hub-preview` のmain `0b96a96` と未統合成果・既存未コミット記録は保全・参照用のまま。取り込み・削除・移動は行わない。以下の「起動したまま」「未実行」「次の作業」等は各時点の履歴であり、現在の稼働や未完了を示さない。
+
+## 以下は過去の状態・作業履歴（現在状態は冒頭を優先）
+
+## 最新状態（2026-12-01 ローカル開発先の一本化）
+
+- 正式なローカル開発先：`/Users/takashima/Documents/GitHub/shinseikai-hub-preview-integration`。ブランチ `develop/local`、HEAD／開発基準 `1685bebfd00fc17e21f4af00dea32c68b166943c`。GitHub mainは同日ls-remoteで同SHAを確認済み（先行調査）。元worktreeのmain `0b96a96` と固有成果は保全・参照用。
+- CSV・代理申込UIは配信・ブラウザ確認済み。ダミー15・16削除後のブラウザ確認5項目は2026-12-01ユーザー報告ですべて正常。完了済みのバックアップ・復元・削除・ブラウザ検証は再実行しない。
+- ブランチ作成前後で統合側未コミットSTATUSの完全一致を確認。元側の固有履歴は末尾に原文継承し、配信結果の既存追記も保全。下記の以前の現状・次作業は当時の記録であり、本節を優先する。
+- 元側の受付期限・単一クラスRPC・物理削除・保守ツール等は未統合のまま保全。未採用を成果未作成とみなさない。DB・SQL・クラウド設定の変更なし。
+- 2026-12-01：品質検証・独立レビュー・参加案内RPCの限定検証は完了。続く余剰ACLの隔離検証は対象42付与→0、必要権限／定義不変、代表操作成功（親1＋サブ35＝36成功・失敗／skip0）。クラウド限定REVOKEは追加承認により適用・別READ ONLY接続で確認済み（対象42→0、必要権限／定義不変）。デフォルトACLは非変更。Data APIはユーザーの手動確認でON・publicのみ・自動公開OFF。0件表示は公式実装の一律公開基準と照合し矛盾なし。Node24は追加承認でv24.23.0をnvmへ併用導入し、DB無効全自動テスト1447成功／skip3・失敗0。既存Node20とdefault20は保持。適用済み限定REVOKE2文を追加マイグレーションへ保存（クラウド再適用なし）。詳細は末尾と[既存検証記録](tests/occurrence-editor.md)。次は結果報告。正式運用開始の承認とはしない。
+
+- 一本化の実測結果：統合側node_modulesのリンク自体だけを除去し、既存lockで `npm ci --no-audit --no-fund` 成功（369 packages）。元側のpackage-lockとnode_modules内lockのSHAは開始時と不変。統合側は独立した実ディレクトリ、両package-lockは同一。
+- 環境：元側から必要なSupabase URL／公開キー・管理者／会員メールの4項目だけを統合側.env.localへ設定（0600・Git ignore確認）。値は非出力、検証用接続先一致。一般公開申込用Turnstile等の不足設定は追加せず、クラウドへ照合・変更なし。
+- 最小確認：`npm run dev -- --hostname localhost --port 3000 --webpack` でNext 16.3.5 Ready、.env.local読込を確認。GET /login は200・formあり、未認証GET /admin/registrations は307→/login。認証送信・DB業務操作・完了済みブラウザ検証の再実行なし。開発サーバーは起動したまま。全テスト・型・lint・ビルド・独立レビューは今回未実行。
+- 変更は両AGENTS／STATUS、既存総合目次の入口、統合側のignore対象環境・依存関係・起動生成物のみ。元main・独自成果・環境・依存関係は保持。commit・push・merge・reset・rebase・配信・DB／クラウド変更なし。
+
+## 以下は一本化前の状態・作業履歴
+
 ## 統合worktreeの現在状態
 
 - 2026-11-30：配信基準 `9a3bfec` から `integrate/csv-admin-ui` を作成。所在は `/Users/takashima/Documents/GitHub/shinseikai-hub-preview-integration`。CSVを `f540ea0` に統合済み、UIの不足分は `e075514` にコミット済み。元main `0b96a96`・既存7コミット・AGENTS未コミット差分は元worktreeに保全。以下の旧基準記述は元mainの調査履歴であり、統合先の配信基準は9a3bfec。
@@ -156,3 +183,109 @@
 - 承認によりfetch後ahead 3／behind 0を確認し、integrate/csv-admin-uiだけpush。配信SHAは7c8ed75671904791bb4d59e1350d6956780f2602。Preview Deployment dpl_3XwfcgymaPrkyCAUcAFL5WWvQt46はREADY。
 - [Draft PR #1](https://github.com/gao-dao/shinseikai-hub-preview/pull/1)をmain向けに作成、未merge。Previewの管理者メール不足は既知のため設定変更なし。Productionは9a3bfecのまま。DB・SQL・クラウド設定変更・元worktree削除なし。
 - この実行結果追記は未コミット・未push。次はPreviewの許可範囲で表示確認し、別途承認後にmain取り込み／検証用Production反映を行う。
+
+### 2026-11-30 検証用Productionへの承認済み配信
+
+- STATUS追記をbdc6957へ文書コミットして統合ブランチへpush。PR #1は最新SHAのチェックsuccess・mergeable true／cleanを確認しDraft解除、通常mergeでmainへ統合。merge SHAは1685bebfd00fc17e21f4af00dea32c68b166943c。
+- 検証用shinseikai-hub-previewのProduction Deployment dpl_H8xE1Y9o3XGPHJBP7Y4AXVhMqFKaがREADY、プロジェクトの現在Production対象も同ID・同SHAと照合。配信ドメインはshinseikai-hub-preview.vercel.app。配信後の実ブラウザ確認は未実施。
+- 従来の本番shinseikai-hub、DB・SQL・環境変数・クラウド設定は変更なし。元worktree・既存コミット・AGENTS差分を保全。ダミーデータ削除・ローカル一本化はユーザーの配信後確認完了まで実施しない。
+- この配信結果追記は未コミット・未pushで保持。配信済みSHAと文書追記を区別する。
+
+## 元worktreeの固有記録の保全（2026-12-01継承）
+
+以下は元STATUSの未コミット固有履歴を原文で保全したもの。当時の未完了記述は後続履歴で解消されている。
+
+### 2026-11-30 配信基準worktreeへの統合成果の所在
+
+- 元mainは0b96a96のまま、既存7コミットとAGENTSの未コミット変更を保全。別worktree `/Users/takashima/Documents/GitHub/shinseikai-hub-preview-integration`、ブランチ `integrate/csv-admin-ui` に9a3bfec起点でCSVをf540ea0へ統合。UIは既存共通スタイルを維持し不足配置のみ採用、UI・継承文書は未コミット。通常開発基準の恒久切替ではなく配信向け限定統合。
+- 詳細・検証結果・未確認・再開手順は[統合先STATUS](../shinseikai-hub-preview-integration/STATUS.md)を正本とする。全回帰1,447成功／3スキップ、型・変更lint・合成設定webpackビルド成功。統合版ブラウザ確認は未実施。既存保留成果・保守ツールは未統合。DB・SQL・クラウド変更、push・デプロイなし。
+
+### 2026-11-30 ダミー開催回15・16の限定削除準備（削除未実行）
+
+- ユーザーが両開催回をダミーと確定。既存psql・verify-full・READ ONLYで詳細照合。対象クラス27／28／29、申込28〜32、明細30〜35（有効4・取消2）。各明細の親申込・クラス所属一致、対象外からの明細参照は今回の検索で検出なし。対象保存要求はresult.group_idで各1件、input.group_idを使った未完了候補0件（JSONの全構造照合は未完了）。要求キー・payload・個人情報は出力しない。
+- 既存preflightの直前確認は137行・想定FK5・内部DELETEトリガー5、構造異常なし。ACL等の全行一致、公開申込冪等性記録の対象対応は未確認。
+- バックアップCLIは指定2.122.0と一致。一方docker info失敗でDocker Engine利用不可。既存手順の起動済みDocker条件を満たさず、バックアップ・新規隔離復元は未実行。パスワードリセットや自動インストール・CLI一時ロール発行は行わず停止。書込み停止／定義変更停止の現在状態も未確認。
+- 全保存要求ID出力を含む初回コマンドは自動承認レビューで拒否され未実行。その後対象15・16に限定した件数だけ取得。次はDocker Desktopの起動確認とバックアップ方式・書込み停止条件を整え、直前バックアップ・復元照合後に限定削除SQLをレビューし最終承認を得る。削除・DB書込み・クラウド設定変更・commit・pushなし。
+
+### 2026-11-30 バックアップ成功・新規隔離復元の停止
+
+- Docker Engine29.8.2、Supabase CLI2.122.0を確認し、既存backup-preview-db.pyのonline／schema-changes-paused方式で取得成功。保存先は `~/Documents/shinseikai-db-backup/2026-11-30_183824_719579+0900-preview/`。4 SQLとSHA256SUMS、BACKUP_REPORTは既存手順の成果物。4ファイルSHA再照合成功。同時点整合性・削除直前性は未保証。
+- 対象保存要求はresult.group_id 15／16で各1、結果のclass_idsはそれぞれ27／28,29の範囲内。未完了保存要求は全体0。公開申込冪等性記録は全体1件、対象対応は未確定のため削除対象に含めない。
+- 新規Dockerコンテナhub-csv-restore-20261130をネットワークなし・ポート公開なしで作成。既存監査DBは読み取りのみ。postgresのロール権限不足後、隔離側supabase_adminでロール名のみ前提作成。Auth参照定義はauth.users等の定義順／前提不足により失敗しトランザクションrollback。関数即時検査遅延でも同段階で失敗したため再試行を停止。業務・データ復元には未到達。既存Supabase一式の初期化手順を省略した単体コンテナでは不十分だった。
+- 復元確認は未完了で削除準備完了とはしない。新規隔離コンテナは停止・削除せず保全。次は既存記録と同じSupabase初期化済みの新規隔離環境を用意する手順を具体化し、Auth参照SQLを無条件適用せず復元を再開。クラウドへの業務書込み・削除、設定変更、パスワード変更なし。CLIバックアップの承認済み一時認証ロールのみ例外。
+
+### 2026-11-30 過去成功手順による新規Supabase隔離復元の完了
+
+- 11月17日記録第4章と11月12日新規環境準備を再利用。既存ローカルSupabase設定を新規 `~/Documents/shinseikai-db-backup/hub-restore-check-20261130/` に継承しproject_id・ポート6332x→6232x、shadow62320だけ分離、supabase start成功。新コンテナsupabase_db_hub-restore-check-20261130、PostgreSQL17系。既存監査DB・バックアップ原本は非変更。新しい管理機構／スクリプトなし。復元用Supabase標準設定のみ作成。
+- 取得済み2026-11-30_183824_719579+0900-previewの4ファイルSHA再照合成功。業務表0確認後schema_preview.sqlをpsql -X -v ON_ERROR_STOP=1 --single-transactionで復元成功。Auth／roles参照SQLは投入しない。
+- データは過去の0行Auth COPY2表除外後に追加列差でロールバック。今回差分はcustom_oauth_providersのclient_auth_method／client_assertion_audience（0行）。過去と同じ空COPY除外方式を計3表に適用しメモリ上だけで加工、原本非変更で復元成功。
+- COPY対象35表・157行、復元先35表すべて件数一致、不一致0。業務・保持9表RLSすべてON、未検証制約0、孤立明細0。15は取消1件、16は有効4／取消1件で対象一致。全行値の完全一致・Auth全機能・4dumpの共通時点性は保証しない。
+- 削除は未実行。対象は開催回15・16、クラス27〜29、申込28〜32、明細30〜35。保存要求各1件は対応確認、公開申込冪等性1件は対象対応未確定のため保全。削除前の書込み停止・最新対象再照合・バックアップ後の変更確認と最終承認が必要。オンライン取得のため削除直前バックアップと自動的に同一視しない。
+
+### 2026-11-30 承認済みダミー開催回15・16の物理削除完了
+
+- 検証用Session pooler・検証Project Ref付きユーザー・verify-fullで接続。削除前に復元済みバックアップ2026-11-30_183824_719579+0900-previewと業務6表の件数／全行ハッシュ一致、別のactive／idle-in-transactionセッション0、既存preflightで想定FK・内部DELETEトリガーを再確認。
+- 6表にSHARE ROW EXCLUSIVE NOWAITロックを取り、競合書込みを削除トランザクション中だけ停止。ロック後にもバックアップ全行一致と対象ID集合を再検査し、単一トランザクションで明細30〜35の6件、申込28〜32の5件、クラス27〜29の3件、開催回15・16の2件、対応保存要求2件を削除。各DELETE件数を検査しCOMMIT応答成功。想定外時は例外rollbackの構成。
+- 未対応の公開申込冪等性記録1件は全行比較で保全。profiles・videos・fingerprint_secretは削除前後の全行ハッシュ不変をトランザクション内で確認。SQL・RLS・権限・シーケンスは変更なし。独立した削除後READ ONLY接続で対象5表0件、冪等性1件、孤立明細0を確認。
+- サービス全体の恒久的な書込み停止／Data API停止は行わず、ロックによる一時停止。COMMIT後の新規書込みは通常どおり可能。Auth更新・外部ログ／メール・ダウンロード済みCSVまでの削除／同一性は対象外。既存バックアップ・隔離復元DB・元worktree・AGENTS差分を保全。新規管理ファイル／スクリプトなし、commit・push・配信なし。
+
+### 2026-12-01 一本化後の品質検証
+
+- 対象：正式開発先integration、`develop/local / 1685bebfd00fc17e21f4af00dea32c68b166943c`。開始時はAGENTS.md・STATUS.mdの既存未コミット差分のみ、未追跡なし。Node20.20.0／npm10.8.2、独立インストール済み依存を使用。
+- 参照：本AGENTS／STATUS、package.json・tsconfig・eslint／Next設定、tests/db-verification.md・DBオプトイン試験・外部検証のmock／CLI拒否試験、公開ページ／Supabase初期化コード、Next同梱CLIガイド、reset-simple検証プロトコル、AI-Workspaceの11月30日開発運用記録。過去成功条件を今回の実測と区別した。
+- 先に既存開発サーバーをSIGINTで正常停止（終了コード0）、port3000待受なしを確認。開発・ビルドの生成物競合を避けた。再起動はしていない。
+- 実行：`./node_modules/.bin/tsc --noEmit`、`npm run lint`（全体）、`SHINSEIKAI_IDEMPOTENCY_DB_TEST=0 SHINSEIKAI_LIFECYCLE_DB_TEST=0 SHINSEIKAI_OCCURRENCE_DB_TEST=0 node --test tests/*.test.mjs` は各終了コード0。全54テストファイル、総数1450・成功1447・失敗0・skip3・cancelled0・todo0。skipは既存の開催回ライフサイクル／申込冪等性／開催回編集の隔離DB試験で前回と同じ。型・Lintに警告なし。前回の変更ファイルLintより今回は全体Lintを確認。
+- ビルド：許可したOS環境だけを継承するプロセス内でNEXT_PUBLIC_SUPABASE_URL=https://build-only.example.invalid、NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=synthetic-build-public-key、NEXT_TELEMETRY_DISABLED=1を指定し `npm run build -- --webpack`、終了コード0。過去の合成設定webpack成功手順を再利用。Google Fonts取得あり。ローカル.env.localはNextが読み込むがURL／公開キーはプロセス値が優先し、実DBの接続情報は使用しない。環境ファイル・セキュリティ設定は非変更。コンパイル・TypeScript・ページ生成完了、ログに警告なし。合成設定ビルドは配信物として使用しない。
+- テストはmock／静的検査と一時fixtureを使い、実DB試験3件は無効。ビルドの動的データページは動的のまま、登録・メール送信等のAPIを呼ばない。DB・外部サービス書込み、完了済みバックアップ・復元・削除・ブラウザ確認は実施していない。
+- 今回の追跡変更は本STATUSの更新だけで既存AGENTS差分を保全。アプリ・SQL・テスト・依存・設定に差分なし、git diff --check成功。既存リンク確認、HEAD不変。commit・push・配信・DB／クラウド設定変更なし。
+- 次：独立コードレビューへ進める状態。ただし今回は未実施。実DB／実外部サービスの結合動作・本番相当設定ビルドの保証ではなく、skip3件も未検証のまま。レビュー・修正は別途指示後。開発サーバーは停止中。
+
+### 2026-12-01 参加案内RPCの検証不足の解消
+
+- 独立レビューは3領域で実施し確定アプリ不具合0件。Mediumとして残った参加案内RPCの実PostgreSQL検証不足だけを、ユーザー承認で解消。計画回・レビュー回はいずれも読み取り専用で記録更新せず、今回その結果と実行範囲を引き継ぐ。
+- 基準 `develop/local / 1685beb`、開始時に既存AGENTS／STATUS差分あり。変更はtests/occurrence-editor-db.test.mjs、tests/occurrence-editor.md、本STATUSのみ。元worktree・アプリ・SQL・依存・設定は変更なし。
+- 既存の22件／27件成功記録と既存隔離方式を再利用。旧RPC置換ケースを参加案内SQL適用前へ移し、既存26サブテスト中1件を適用前に実行し、残り25件と追加8件を最終RPCで検証。保存取得、NULL／境界、不正型、旧新互換、同一キー再確認／並行保存、参加案内だけの並行変更、新形式の競合拒否、旧形式の保持、後段失敗rollback、権限・関数属性を確認。詳細は[開催回編集検証記録](tests/occurrence-editor.md)。
+- `node --check tests/occurrence-editor-db.test.mjs`、`git diff --check`、`SHINSEIKAI_OCCURRENCE_DB_TEST=1 node --test tests/occurrence-editor-db.test.mjs` は各終了コード0。DB試験は35成功・失敗0・skip0、約23秒。全体1447成功との直接比較ではなく今回の限定範囲。テスト失敗なし、アプリ／SQL修正不要。
+- Docker通常権限の事前確認はsocket permission denied、許可済み範囲の昇格確認でローカルDocker Desktopと指定イメージ存在を確認して実行。ダウンロード・接続先変更なし。新規コンテナ1個のみ、network none・read-only・tmpfs・port／host mountなし・TCPなし・合成データ。実行中の専用名を確認、終了後は既に自動削除済みでinspectはnot found。既存DB・バックアップ・復元DB・監査DB・クラウドへの接続／書込みなし。
+- 他2DB試験は今回のSQL変更の直接対象外で実行せず。過去の冪等性21件成功はcreated_new後の現在版を保証しない。開催回状態管理の現在版の成功証跡も今回新たに認定しない。全自動テスト・型・Lint・ビルド・ブラウザ・保守検証は再実行なし。
+- 未確認：PostgRESTのoverload選択、実クラウドDBのRPC／ACL／RLS、Firewall等。今回の成功で正式運用準備全体が完了したとはしない。commit・push・デプロイ・クラウド操作なし。次は結果報告し、残る運用確認の指示を受ける。
+
+### 2026-12-01 余剰ACL隔離検証・Data API手動確認の受領
+
+- ユーザー承認により既存開催回編集DB試験の中へ限定ACLケースを追加し、新規の使い捨て隔離DBだけで検証。対象42付与を再現、明示6表のTRUNCATE／REFERENCES／TRIGGERのみREVOKEし0を確認。対象外ACL・関数・RLS・FK・トリガー・スキーマ／デフォルト権限の不変、前後の代表操作成功。詳細はtests/occurrence-editor.md。実行コード0、36成功・失敗0・skip0、約26秒。クラウドの余剰ACLは変更せず残る。
+- 先行する承認済み読取調査ではVercel配信／Firewall、主要16関数本文、9表RLS、参加案内SQLは記録と一致しユーザーが確認範囲を完了扱い。権限追加調査で対象3権限はpostgres直接付与、対象ロールに継承元・列追加付与なし、postgres／supabase_adminのpublicデフォルトにも同3権限あり。以前の読取回は文書更新せず今回引き継ぐ。付与日時・実行履歴は未確認。
+- Data APIの現在設定は今回のユーザー手動報告：Enable ON、Exposed schemas publicのみ、Automatically expose new tables OFF、tables 0/9・functions 0/15、設定変更なし。これはCodexのAPI実測ではない。
+- 公式公開ソース https://github.com/supabase/supabase/blob/master/packages/pg-meta/src/sql/studio/database/privileges.ts を読取。テーブルは3ロールすべてに4DML権限、関数は3ロールすべてにEXECUTEがあるstatus=grantedだけを公開件数へ計上。部分付与はcustomで件数外。関数は同名overloadを集約する。取得済みの限定ACLでは一律公開対象0であり、0/9・0/15は既存動作と矛盾せず、全アクセス不可を意味しない。画面の0を解消するGRANTは不要。公開ソースmasterと稼働Dashboardの厳密な版一致は未確認。
+- Node24は既存導入先（nvm、Homebrew標準パス、/usr/local/bin）で見つからず、確認できたNodeは20.20.0と20.15.1のみ。新規インストール・切替を行わず、Node24のDB無効化全自動テストは未実施。既存Node20の1447成功結果をNode24の成功とみなさない。
+- 変更は既存tests/occurrence-editor-db.test.mjs・tests/occurrence-editor.md・本STATUS。既存AGENTS差分を保持。アプリ・追跡SQL・設定・依存非変更。新規管理機構なし。クラウドREVOKE・デフォルト権限変更・業務操作、他2DB試験、Nodeインストール、commit・push・デプロイなし。
+- 次：結果報告後、クラウド限定REVOKEの採否とNode24の確認方法は別途承認。完了済みのDB保守・配信／Firewall確認・ブラウザ操作は繰り返さない。
+
+### 2026-12-01 クラウド限定REVOKE適用前の照合
+
+- ユーザー承認済み。既存verify-full接続で検証Project Ref・対象42付与・必要DML／EXECUTE・主要16関数と隔離検証の前提を照合し一致。変更前状態はtests/occurrence-editor.mdへ記録。
+- この項目の時点ではREVOKE未実行。適用時に同じ事前ダイジェストを再照合し、同一トランザクションの不変確認が一致した場合のみCOMMITする。想定外はROLLBACK、結果不明なら再適用しない。
+
+### 2026-12-01 承認済みクラウド限定REVOKEの完了
+
+- 対象は検証用Project Ref ofyxyiumpjsfmycchbkiのみ。既存Session pooler・既存CA・verify-full、postgresロールを照合。最初の適用前調査はREAD ONLY。変更前のDML／EXECUTE一覧と不変情報ダイジェストを既存検証記録へ保存してから適用。
+- 適用トランザクションで事前ダイジェスト再一致を確認。隔離検証済みの2文だけを実行し、COMMIT前に余剰42権限→0と対象外情報不変を確認してCOMMIT成功。別のREAD ONLY接続でも0と同じダイジェストを確認、終了コード0。詳細は[既存検証記録](tests/occurrence-editor.md)。必要DML／EXECUTE・RLS・FK・トリガー・関数定義・デフォルト権限等は維持。
+- 今回のDB変更は6表・3ロールに対する明示対象のTRUNCATE／REFERENCES／TRIGGER除去のみ。デフォルト権限変更・対象外REVOKE・業務RPC・業務データ操作はなし。クラウドの代表操作、完了済み隔離試験・バックアップ・復元・品質検証は再実行していない。既存バックアップ／復元DB・元worktree非変更。
+- 旧バックアップの復元で旧ACLが戻り得る。将来は実ACLを再照合して承認済みの権限方針を適用する。再現用の同じ2文を追加マイグレーションにする案を提示するが、今回は追跡SQLを作成・変更しない。既存履歴の書換え・デフォルトACL見直しとは分ける。
+- Node24併用案：既存nvmが導入済みで.zprofileから読込、default aliasは20。将来承認後、サブシェル内のnvm install 24でNode20と既定設定を保持して追加し、nvm exec 24で必要コマンドだけ実行する方法を推奨。新しい管理機構・.nvmrc・default変更は不要。今回はNodeインストール／切替／テストを実行せず、Node24のテストは未確認のまま。
+- 今回のローカル変更は本STATUSと既存検証記録のみ。既存AGENTS・DB試験差分は保全。アプリ・追跡SQL・依存・設定は変更なし。commit・push・デプロイなし。次は適用結果報告と、Node24併用導入・テストの採否判断。
+
+### 2026-12-01 Node24併用導入・DB無効全自動テスト・追跡SQL保存
+
+- ユーザー承認で既存nvmへNode v24.23.0（npm11.21.3）を追加。サブシェル内インストールとnvm execを使用し、Node20.20.0のバイナリSHA・通常シェル・default alias20を保持。新ツール、既定変更、依存更新なし。
+- `nvm exec 24 env SHINSEIKAI_IDEMPOTENCY_DB_TEST=0 SHINSEIKAI_LIFECYCLE_DB_TEST=0 SHINSEIKAI_OCCURRENCE_DB_TEST=0 node --test tests/*.test.mjs` は終了コード0、1450件中1447成功・失敗0・skip3、約19秒、警告なし。前回Node20の全体集計と一致。参加案内・ACL追加ケースはDB試験内なので無効時は集計に加わらない。隔離DB36成功とは別の結果。詳細は[既存検証記録](tests/occurrence-editor.md)。
+- 追加SQL：[20261201_revoke_unused_table_privileges.sql](supabase/migrations/20261201_revoke_unused_table_privileges.sql)。クラウド適用済み2文と同じ対象・権限・RESTRICT、同じtransaction／timeoutsを保存。既存隔離試験内の2文とも大小文字／空白を除いて一致。既存マイグレーション・アプリ・package.json・lock・設定は非変更。デフォルト権限変更、クラウド再適用なし。
+- 旧ACL復元の可能性・適用済みクラウドへ自動再適用しないことをSQLコメントと既存検証記録に保持。新規環境へ同じ権限方針を再現できるよう前進SQLとして残す。既存バックアップ・復元DBは非変更。
+- 今回型・Lint・ビルド・Node20全体・隔離DB・クラウド照合・業務データ操作は再実行なし。ローカル変更は追加SQL、本STATUS、既存検証記録。既存AGENTS／DB試験差分を保持。commit・push・デプロイなし。次は今回の結果報告と正式運用開始に向けた残事項の判断。
+
+
+### 2026-12-04 確定運用方針と既存文書の最終整理
+
+- ユーザー確定方針（原則週1回＋重要操作前／90日保持／管理・復元・問い合わせは本人／開始日別途決定／講習会案内と合わせて周知）を冒頭とREADMEの運用節へ反映。既存バックアップ取得・復元runbookの安全条件は変更せず、旧ACL復元の注意と参照経路を明記。
+- 本書とtests/occurrence-editor.mdへ現在要約と履歴の境界を追加。従来本文は削除せず保全。AGENTSは既存ルールで足りるため今回非変更。総合目次→統合先STATUS／AGENTS、11月30日作業記録への経路を照合し、過去の「次回作業」を現在の未完了と混同しない。現在状態を外部目次や初期化側STATUSへ複製しない。
+- 今回の変更は既存STATUS.md・tests/occurrence-editor.md・README.mdのみ。既存AGENTS／DB試験／追加マイグレーションの差分と元worktreeを保全。完了済みテスト・バックアップ・復元・クラウド確認は再実行せず、アプリ・SQL・DB・クラウド設定も非変更。commit・push・デプロイなし。
+- 最終コミット案：開催回編集DB試験、限定REVOKE追加マイグレーション、文書整理（既存AGENTS差分を含む）の3単位。コミット実行は未承認・未実施。正式運用開始日は別途決定し、講習会案内と合わせた周知を残す。
