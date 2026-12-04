@@ -1,5 +1,42 @@
 # 心勢会HUB preview 開発状態
 
+## 現在状態（2026-12-04：独立化・文書整理と生成物整理）
+
+- 通常開発先は `~/Documents/GitHub/shinseikai-hub-preview-integration` の独立Gitリポジトリ、ブランチ `develop/local`。今回の整理開始HEADは `a935fffea17bb6c49c376e1581210e98240473cb`。今回の後続コミットはAGENTS・README・本STATUSだけの文書整理であり、最新HEADはGitで取得する。配信アプリ基準1685bebとは区別する。自身の.gitと従来originを維持し、push・配信関係は変更しない。
+- **元previewは `~/Documents/GitHub/shinseikai-hub-preview` の現位置で保全する。移動は後日の任意作業で、現時点の必須残作業にはしない。追加のプロセス調査・終了操作は行わない。** 下記履歴の「次は移動再開」は当時の方針であり、本節の保留方針を優先する。
+- 旧本番・recovered・reset-simple、Git保全資料は既存 `~/Documents/shinseikai-codex-recovery` 配下に保持。旧integrationの退避コピー `.shinseikai-hub-preview-integration-before-independence-20261204` と旧Git管理領域は維持。AI-Workspace、DBバックアップは現位置。既存runbookと元previewの保守ツールへの参照を維持する。
+- 承認済み生成物17パスだけを削除。削除前du合計 **5,165,328KiB（約4.93GiB）**。候補の実体・非使用・Git非追跡・リンク範囲・標準生成物の識別を確認し、条件不適合の対象はなし。固有成果・検証記録・保全資料等の非生成ファイル6444件は削除前後のハッシュ一致。実際の空き容量増加はAPFSの共有・スナップショット等により別値となり得るため保証しない。
+- 正式開発先のnode_modules、元preview全体、退避コピー、旧Git、環境ファイル、DBバックアップ、検証ログ・manifest・固有コードは削除対象外。品質検証・起動確認・復元検証は前回の成功結果を再利用し、今回再実行しない。
+- バックアップ原則週1回＋重要操作前、90日保持、管理・復元・問い合わせは本人。**正式運用開始日は未決定**、利用者案内は講習会の案内に合わせる。運用開始日の決定と案内は未完了。元preview移動や追加プロセス調査を運用開始条件にしない。
+- 文書整理は承認済みの `docs: 独立化後の構成と元previewの移動保留を記録` の1コミットにまとめる。アプリ・SQL・依存・設定・DB・Docker・クラウド変更、push・デプロイは行わない。今回の記録と削除一覧は末尾。
+
+## 以下は従来の要約・作業履歴（元preview移動方針は冒頭を優先）
+
+## 現在状態（2026-12-04：正式開発先の独立化完了・元preview移動待ち）
+
+- 正式開発先は `~/Documents/GitHub/shinseikai-hub-preview-integration`、`develop/local`／HEAD `a935fffea17bb6c49c376e1581210e98240473cb`。現在の.git／common-dirは自身の.gitに完結し、alternates・元previewとのGitオブジェクトhardlink共有なし。originは従来のGitHub URLを維持、upstreamは旧ブランチ同様に未設定。push・配信関係の変更なし。
+- 準備済み独立cloneを上記パスへ切替済み。旧integrationは `../../shinseikai-codex-recovery/.shinseikai-hub-preview-integration-before-independence-20261204/` に全内容を退避。元previewから退避worktreeをrepairし、a935fff・develop/local・既存文書差分を保持。元previewのmain／0b96a96とAGENTS／STATUS差分も不変。
+- 切替前に使用中プロセス不在を確認した対象は正式開発先。元previewにはnode_repl 2件が残る。通常のツールリセットでもcwd保持が解消されなかったため、元preview自体は `~/Documents/GitHub/shinseikai-hub-preview` に保持し、予定のrecovery配下への移動だけを保留。強制終了・使用中移動は行わない。
+- 元preview移動後の参照変更は未実施。現READMEの保守ツールリンクは現存するGitHub配下の元previewを参照し有効。既に移動した旧本番・recovered・reset-simple、追加保全証跡、12月4日更新版の作業記録への参照は前回の完了結果を再利用。
+- 環境4項目は退避側と同じ内容・0600を切替時に確認。依存21662ファイルの一致結果を再利用し、再インストールせず引継ぎ。既存の品質検証・Git保全復元・DB保守・クラウド確認を繰り返していない。現在の未コミット差分は既存AGENTS／README／STATUSのみ。
+- 次：元previewをcwdとするプロセスがない状態で再開し、元previewを既存recoveryへ移動、退避integrationとのworktree参照を修復、HEAD／差分を照合して保守ツールのリンクを更新する。新正式開発先は独立済みなので切替・clone・環境コピーは再実行しない。消失worktree51登録はpruneしない。
+- 削除・commit・push・デプロイ・DB／Docker／クラウド変更は未実施・禁止継続。旧Git・退避コピー・生成物は残す。バックアップ原則週1回＋重要操作前／90日保持／本人管理の方針を維持。**正式運用開始日は未決定**。
+
+## 以下は前回中断時の要約・作業履歴（現在状態は冒頭を優先）
+
+## 現在状態（2026-12-04：独立化・集約の途中）
+
+- 正式開発先は `~/Documents/GitHub/shinseikai-hub-preview-integration`、`develop/local`／HEAD `a935fffea17bb6c49c376e1581210e98240473cb`。12月4日にテスト・限定REVOKE追跡SQL・文書の3単位をローカルコミット済み。配信アプリ基準1685bebと記録コミットは区別する。本作業前はclean、現在の差分はAGENTS・README・本STATUSの参照／進捗更新のみ。
+- 承認済みの独立化・過去フォルダ集約を実施中。旧本番、recovered、reset-simpleは `../../shinseikai-codex-recovery/` 配下の同名フォルダへ移動済み。recovered／reset-simpleの共有Git参照はrepairし、HEADと既存差分が移動前後で一致。旧本番の未コミット・未追跡成果も保持。
+- 元previewと正式開発先は使用中プロセス（Code Helper・node_repl）が残るため移動／切替を保留。現在の正式開発先はまだ元previewのGit管理領域に依存する。プロセスを終了してから再確認し、独立cloneへ切り替える。利用者のプロセスを無断終了しない。
+- 既存11月19日bundleを再利用。消失worktree51登録・39種類のHEADは既存bundleに収録。追加履歴3bundleと未コミット成果2組を[既存スナップショット領域](../../shinseikai-codex-recovery/preview-worktree-snapshots/2026-12-04_independence/)へ保存。独立一時Gitへの履歴復元・fsck・5HEAD／tree一致、dirtyアーカイブ展開後のSHA-256一致を確認済み。今回の復元確認はGit成果だけで、DB復元は行っていない。
+- 独立cloneは既存recovery内の一時パス `.shinseikai-hub-preview-integration-staging-20261204` に準備済み。a935fff、Gitオブジェクトのhardlink・alternatesなし、fsck成功。既存環境4項目（0600、値非表示）・依存ファイル21662件の一致を確認。生成物も退避対象として保持し、インストールや依存更新は行っていない。
+- 確定運用は原則週1回＋重要操作前のバックアップ、90日保持、管理・復元・問い合わせは本人。AI-WorkspaceとDBバックアップは現位置。**正式運用開始日は未決定**、案内は講習会案内に合わせて実施する。既存の品質検証・DB保守・クラウド確認は再利用し、今回は再実行していない。
+- 12月2日作業記録の12月4日更新版はAI-Workspaceの「心勢会HUB_開発運用作業記録_2026-12-02のコピー.md」として保存済み。総合目次から参照を追加。旧版・更新版の本文は変更していない。
+- 次：使用中セッション終了の連絡後、プロセス不在を確認して正式開発先切替と元preview移動・worktree修復・最小起動確認へ進む。今回、旧Git領域・生成物・退避コピーの削除、commit・push・デプロイ、DB・Docker・クラウド変更は行わない。
+
+## 以下は独立化前の要約・作業履歴（現在状態は冒頭を優先）
+
 ## 現在状態（最終照合：2026-12-04）
 
 - 正式開発先は `shinseikai-hub-preview-integration`、ブランチ `develop/local`、HEAD／アプリ開発基準は `1685bebfd00fc17e21f4af00dea32c68b166943c`。配信コミット1685bebとの一致は2026-12-01の確認記録に基づき、今回はクラウドを再照会していない。未コミットのAGENTS・本書・開催回編集DB試験／検証記録・README、未追跡の限定REVOKE追加マイグレーションは配信版と区別する。
@@ -289,3 +326,60 @@
 - 本書とtests/occurrence-editor.mdへ現在要約と履歴の境界を追加。従来本文は削除せず保全。AGENTSは既存ルールで足りるため今回非変更。総合目次→統合先STATUS／AGENTS、11月30日作業記録への経路を照合し、過去の「次回作業」を現在の未完了と混同しない。現在状態を外部目次や初期化側STATUSへ複製しない。
 - 今回の変更は既存STATUS.md・tests/occurrence-editor.md・README.mdのみ。既存AGENTS／DB試験／追加マイグレーションの差分と元worktreeを保全。完了済みテスト・バックアップ・復元・クラウド確認は再実行せず、アプリ・SQL・DB・クラウド設定も非変更。commit・push・デプロイなし。
 - 最終コミット案：開催回編集DB試験、限定REVOKE追加マイグレーション、文書整理（既存AGENTS差分を含む）の3単位。コミット実行は未承認・未実施。正式運用開始日は別途決定し、講習会案内と合わせた周知を残す。
+
+
+### 2026-12-04 中断・AI-Workspaceからの再開手順
+
+- 中断理由：正式開発先のCode Helper (Plugin)と元previewのnode_repl 2件が対象ディレクトリをcwdとして保持。シェル作業先を/private/tmpへ変更しても解放されない。強制終了・使用中の移動は実施しない。PIDは再起動で変わるため再開時はパスから再確認する。
+- 再開起点：`~/Documents/AI-Workspace` を開いた新しいCodexセッション。旧preview／integrationを開いたエディタのウィンドウ・ターミナル・旧セッションを通常操作で閉じる。会話内容の自動継承に依存せず、本STATUS冒頭・本節・既存総合目次を読む。現在の未コミット3文書と外部総合目次の更新を保全する。
+- 完了済み：追加履歴3bundleとdirty成果2組の保全・Git復元／ハッシュ照合、旧本番・recovered・reset-simpleの移動と共有Git修復、独立clone準備、環境4項目／依存21662ファイル照合、参照更新。これらを作り直さない。既存保全証跡は `../../shinseikai-codex-recovery/preview-worktree-snapshots/2026-12-04_independence/` のgit-bundle-verify.txt・artifacts.sha256・git-status-and-files.json。/private/tmpの一時スクリプトが残っていることを再開条件としない。
+- 残作業1：使用中プロセス不在・正式開発先develop/local／a935fff・想定差分AGENTS/README/STATUSだけ・一時独立cloneの存在と同HEADを照合。今回以後の追加変更があれば保全し、一時cloneへ必要な差分だけ反映する。既存bundle再作成や完了済み全試験は行わない。
+- 残作業2：旧正式開発先を `~/Documents/shinseikai-codex-recovery/.shinseikai-hub-preview-integration-before-independence-20261204` へ退避し、準備済み `.shinseikai-hub-preview-integration-staging-20261204` を `~/Documents/GitHub/shinseikai-hub-preview-integration` へ配置。退避先が存在する場合は上書きせず停止。正式パス、a935fff、develop/local、環境・依存を保持する。
+- 残作業3：元previewを `~/Documents/shinseikai-codex-recovery/shinseikai-hub-preview` へ移動し、移動した元previewから `git worktree repair` で退避した旧integrationの参照を修復する。新正式開発先を旧worktreeの修復先に指定しない。旧previewのmain／0b96a96とAGENTS/STATUS差分、退避worktreeのdevelop/local／a935fffと文書差分を照合。既存51件の消失worktree登録は削除・pruneしない。
+- 残作業4：新正式開発先のgit-dir／common-dirが自身の.gitであり、alternates・外部オブジェクト依存・元previewとのhardlink共有なし、origin URL不変を確認。既存手順localhost:3000・webpackで最小起動／未認証login画面だけ確認し、サーバーを通常終了する。DB操作・ログイン送信は行わない。
+- 残作業5：AGENTS／STATUS／READMEの現在要約と元preview保守ツールへの参照、総合目次の入口を最小限更新し、リンク・git diff --check・予定外差分と秘密値混入を確認して報告。STATUSでは現在HEAD a935fffと配信アプリ基準1685bebを区別する。
+- 異常時：切替途中の原本・退避・一時cloneを削除せず停止。必要なら旧正式開発先を元パスへ戻し、元previewとのworktree参照をrepairする。文書差分も失わない。生成物・旧Git・退避コピーの削除、commit・push・デプロイ、DB・Docker・クラウド操作は禁止のまま。正式運用開始は未決定。
+
+
+### 2026-12-04 再開後：正式開発先の独立化・最小起動確認
+
+- 正式開発先の使用中プロセス不在を確認して既存の準備済みcloneへ切替。Git保全・復元・依存全件照合は既存証跡を再利用。HEAD a935fff／develop/local、既存文書差分、環境内容・0600、origin URL不変。自身の.git／common-dir、alternatesなし、元previewとオブジェクトのhardlink共有なしを確認。旧integrationはbefore-independence-20261204へ保持し、元previewからworktree repair成功。
+- `npm run dev -- --hostname localhost --port 3000 --webpack` でNext16.3.5 Ready、.env.local読込。GET /loginは200・formあり。通常サンドボックスからのlocalhost接続は拒否されたため許可されたローカル接続で確認し、サーバーをCtrl-Cで通常終了（終了コード0）。認証送信・業務DB操作なし。
+- 警告：上位 `/Users/takashima/package-lock.json` は現在のGitリポジトリ外のためNext.jsが無視。起動・画面取得は成功し、設定や上位ファイルは変更していない。
+- 残る元preview使用中プロセスはChatGPT.app配下のcua_node/bin/node_repl 2件（確認時PID15293・15294、親15242）。ツールの通常リセットを試したがcwdは元previewのままで、強制終了はしない。元preview移動は未実施。再開時は正式開発先の切替を繰り返さず、元previewを保持するツールホストが解放されたことをパスから確認して残作業3・5のみ進める。プロセスPIDの固定値に依存しない。
+- READMEの現行元preview手順リンクは有効。正式側はAGENTS／README／STATUSの3差分、退避側は中断時の同3差分をそれぞれ保持。元previewはmain／0b96a96と既存AGENTS／STATUS差分不変。文書リンク・git diff --check成功。削除・commit・push・デプロイ・DB／Docker／クラウド変更なし。正式運用開始は未決定。
+
+
+### 2026-12-04 元preview移動再開の確認：使用中プロセス残存により停止
+
+- AGENTS・現在要約・再開手順を読み、正式開発先develop/local／a935fff、既存差分AGENTS／README／STATUSを確認。シェル起点は/private/tmp。
+- lsofによる今回の実測でも元previewをcwdとして保持するnode_repl 2件（PID15293・15294）が残存。ユーザー指定の停止条件に従い、移動・worktree修復・移動後参照更新へ進まず停止。プロセスの終了・リセットは実施していない。
+- 今回の変更は本STATUSへの結果追記のみ。完了済みの独立化・保全／復元・環境移設・最小起動は再実行なし。次回も元previewのプロセス不在確認から再開し、残る移動・参照修復／更新だけを行う。削除・commit・push・デプロイ・DB／Docker／クラウド変更なし。正式運用開始は未決定。
+
+
+### 2026-12-04 元preview現位置保全の確定・承認済み生成物整理
+
+- 元preview移動を後日の任意作業に変更し、追加のプロセス調査・終了操作を行わない方針をAGENTS・README・冒頭へ反映。過去の保留・再開記録は残す。3文書を指定メッセージで1ローカルコミットにまとめる。総合目次の正式開発先・過去資料・12月4日更新版への既存経路は維持し、新しい管理ファイルは作らない。
+- 削除前に今回の候補だけについてパス実体・使用中ファイルなし・Git追跡なし・対象外へ出るリンクなしを確認。node_modules内の.bin等は候補内へのリンクだけ。依存の.package-lock.jsonやNext生成物の識別を確認し、プロジェクトの固有資料は対象に含めない。元previewを対象としたプロセス調査は実施なし。
+- 削除した正確なパス（すべて `~/Documents/` からの相対パス）：
+
+- `GitHub/shinseikai-hub-preview-integration/.next`
+- `GitHub/shinseikai-hub-preview-integration/tsconfig.tsbuildinfo`
+- `shinseikai-codex-recovery/shinseikai-hub/.next`
+- `shinseikai-codex-recovery/build-validation-20261111/node_modules`
+- `shinseikai-codex-recovery/build-validation-20261111/.next`
+- `shinseikai-codex-recovery/build-validation-20261111-final/node_modules`
+- `shinseikai-codex-recovery/build-validation-20261111-final/.next`
+- `shinseikai-codex-recovery/build-validation-20261111-retry/node_modules`
+- `shinseikai-codex-recovery/build-validation-20261111-retry/.next`
+- `shinseikai-codex-recovery/build-validation-root-fixed-20261111/node_modules`
+- `shinseikai-codex-recovery/build-validation-root-fixed-20261111/.next`
+- `shinseikai-codex-recovery/build-validation-webpack-20261111/node_modules`
+- `shinseikai-codex-recovery/build-validation-webpack-20261111/.next`
+- `shinseikai-codex-recovery/validation-webpack-script-20261111/node_modules`
+- `shinseikai-codex-recovery/quality-check-20261110/project/node_modules`
+- `shinseikai-codex-recovery/validation-safe-20261110/project/node_modules`
+- `shinseikai-codex-recovery/validation-stage1-20261110/project/node_modules`
+
+- 17件すべて不存在を確認。削除前合計5,165,328KiB／約4.93GiB（du集計）。不適合による保留0件。保護対象6444非生成ファイルのハッシュは全件不変。正式側package.json／package-lock／環境ファイルも不変。既存フォルダと資料本体は保持し、全品質・起動・Git／DB復元・クラウド確認は再実行なし。
+- 現在の保全構成：GitHub配下に独立した正式開発先と元preview、recovery配下に旧本番／recovered／reset-simple／旧integration退避／過去復旧資料と既存スナップショット、AI-WorkspaceとDBバックアップは元の場所。旧Git領域・退避コピーは削除しない。正式運用開始は未決定。

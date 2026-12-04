@@ -9,7 +9,7 @@
 
 ## 開発基準と変更の取り込み方針
 
-- 正式なローカル開発先は `../shinseikai-hub-preview-integration`（配信済み `1685beb` 起点）とする。元 `shinseikai-hub-preview` は成果保全・参照用で、共通Git管理領域を保持するため削除・移動しない。日常開発は統合先だけで行う。
+- 正式なローカル開発先は `../shinseikai-hub-preview-integration`（配信済み `1685beb` 起点）とする。旧本番・recovered・reset-simpleと保全資料は `../../shinseikai-codex-recovery` に集約済み。正式開発先は自身の.gitを持つ独立リポジトリ。元previewは `../shinseikai-hub-preview` の現位置に成果保全・保守ツール参照用として保持する。移動は後日の任意作業とし、そのための追加プロセス調査・終了操作は行わない。旧Git領域・退避コピーを削除しない。日常開発は統合先だけで行う。
 - 作業開始時に現在のブランチ、HEAD、未コミット変更を確認し、その時点の実装状態を把握する。
 - `origin/main` との差分が存在しても、その差分を理由に一括取り込みを行わない。
 - リモート側の成果は、現行実装との重複、必要性、影響範囲を確認したうえで、必要なものだけ個別に採用を判断する。
@@ -24,10 +24,10 @@
 
 関連作業では、次の資料を参照する。
 
-- `../shinseikai-hub-reset-simple/STATUS.md`
-- `../shinseikai-hub-reset-simple/AGENTS.md`
-- `../shinseikai-hub-reset-simple/docs/verification-protocol.md`
-- `../shinseikai-hub-reset-simple/docs/business-data-reset-runbook.md`
+- `../../shinseikai-codex-recovery/shinseikai-hub-reset-simple/STATUS.md`
+- `../../shinseikai-codex-recovery/shinseikai-hub-reset-simple/AGENTS.md`
+- `../../shinseikai-codex-recovery/shinseikai-hub-reset-simple/docs/verification-protocol.md`
+- `../../shinseikai-codex-recovery/shinseikai-hub-reset-simple/docs/business-data-reset-runbook.md`
 
 参照ファイルが読めない場合は未確認として報告する。これらは初期化・検証作業の記録であり、previewアプリ本体の現在状態を自動的に保証するものではない。
 
